@@ -20,3 +20,5 @@ See `as-run/bench_article.py` and `as-run/bench_article_rest.py`. Extra parents 
 ## Statement-level triggers and concurrent ETL
 
 `as-run/bench_triggers_etl.py` ran against the existing 19.0 cluster on port 54190, data under `/tmp/b1203`. It installed statement-level transition-table triggers on `dim_customer_p`, compared them with per-row triggers, and ran 24 batches of 100k-row `COPY` per parent (shadow vs `dim_customer_p`) with a second session changing unused dim keys. SQL as run is in `as-run/sql_triggers_etl/`. Raw timings are in `results/runs_triggers_etl.jsonl`.
+
+`as-run/bench_etl_rerun.py` is the clean concurrent-ETL rerun: disjoint key ranges per dim cycle, the safer "only move keys that changed" update function, and a non-key update of an in-use dim row. Raw timings are in `results/runs_etl_rerun.jsonl`. The safer function SQL is `as-run/sql_triggers_etl/06_safer_upd_stmt.sql`.

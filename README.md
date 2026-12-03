@@ -82,7 +82,7 @@ Two sessions inserting 100,000 distinct dim keys each, with triggers on, finishe
 
 A dim delete of a key still referenced by the fact failed, because the trigger could not remove it from the shadow. That held for both per-row and statement-level triggers. A mid-load delete of 200 existing dim keys, with the per-row trigger, deadlocked; the delete failed, the `COPY` finished, and no orphan landed. If the trigger is missing, that protection is gone.
 
-Statement-level triggers with transition tables installed on the partitioned parent on 19.0. `AFTER UPDATE OF customer_key` cannot be combined with transition tables; the update trigger is `AFTER UPDATE`. The update function as run deletes all old keys and inserts all new keys, so a non-key update rewrites the shadow. That path was not measured against in-use keys.
+Statement-level triggers with transition tables installed on the partitioned parent on 19.0. `AFTER UPDATE OF customer_key` cannot be combined with transition tables; the update trigger is `AFTER UPDATE`. The update function only moves keys that actually changed. A non-key update of an in-use dim row succeeded and did not churn the shadow.
 
 A 200,000-row unused-key delete with the per-row trigger was cancelled after nine minutes in the first sweep. A controlled retest of the same shape (unused keys, no fact table, n=1) finished in 701 milliseconds. The stall was not reproduced. Statement-level did the same delete in 551 milliseconds (n=3). Drift was zero in both.
 
@@ -92,23 +92,26 @@ A 200,000-row unused-key delete with the per-row trigger was cancelled after nin
 
 | Fact parent | Median | p95 | Min | Max | Batches ok | Deadlocks | Orphans | Drift |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Shadow keys | 326 ms | 401 ms | 301 ms | 436 ms | 24/24 | 0 | 0 | 0 |
-| 8-partition parent | 1551 ms | 1659 ms | 1480 ms | 1685 ms | 24/24 | 0 | 0 | 0 |
+| Shadow keys | 333 ms | 403 ms | 312 ms | 407 ms | 24/24 | 0 | 0 | 0 |
+| 8-partition parent | 1550 ms | 1731 ms | 1479 ms | 1834 ms | 24/24 | 0 | 0 | 0 |
 
-After 2.4 million fact rows, zero orphans versus the shadow and versus the dim. No lock waits logged. The dim worker reused the same key range at the start of each round, so after round 0 most dim inserts failed with a duplicate-key error. Updates, key updates, and deletes continued. Round 0 dim inserts were clean (4 cycles on the shadow path, 15 on the partitioned path). That insert-error pattern is a harness bug, not a database finding. The earlier 200-key mid-load deadlock was not rerun with statement-level triggers.
+About 4.7x. After 2.4 million fact rows, zero orphans versus the shadow and versus the dim. No lock waits logged. Each dim cycle used a fresh disjoint key range. Dim operations all succeeded: 6/6 inserts, name updates, key updates, and deletes on the shadow path, 18/18 of each on the partitioned path. Zero dim errors, zero dim deadlocks. The earlier 200-key mid-load deadlock was not rerun with statement-level triggers.
+
+An in-use non-key update (`SET name = name || '_nk'` on `customer_key = 128641` after a 100k fact load) succeeded in 3.0 ms with the safer update function. The shadow row's `ctid` and `xmin` did not change. No drift, no orphans.
 
 ## What was not measured
 
-A 20 million row load was skipped after the first-sweep delete was cancelled, and the 10k-to-5M sweep already showed the ratio growing with batch size. The full cross of every factor (version x batch x partition count x dim size x strategy) was not run. Priority went to 19.0 mechanism, partition count, dim size, four-FK, 18.7 key cells, trigger style, and concurrent writes. The mid-load delete of 200 existing dim keys was not rerun with statement-level triggers. A non-key update of in-use keys through the naive statement-level update function was not measured.
+A 20 million row load was skipped after the first-sweep delete was cancelled, and the 10k-to-5M sweep already showed the ratio growing with batch size. The full cross of every factor (version x batch x partition count x dim size x strategy) was not run. Priority went to 19.0 mechanism, partition count, dim size, four-FK, 18.7 key cells, trigger style, and concurrent writes. The mid-load delete of 200 existing dim keys was not rerun with statement-level triggers.
 
 ## What is in this repo
 
 - `as-run/` is a straight copy of the scripts that produced the numbers, including hard-coded box paths (`B=/workspace/linkedin/bench-2026-12-03`, data under `/tmp/b1203`, ports 54187 and 54190).
   - `bench_fastpath.py` and `bench_fastpath_correct.py`: 19.0 methods A-D, shadow costs, orphan and delete tests.
   - `bench_article.py` and `bench_article_rest.py`: batch-size, partition-count, range, 200k-dim, four-FK, concurrent writes (fast cleanup), 18.7 key cells. The rest script exists because a 200k trigger-backed delete in the first script was cancelled after nine minutes; a later controlled retest did not reproduce that stall.
-  - `bench_triggers_etl.py`: statement-level vs per-row shadow triggers, in-use delete, and 24-batch concurrent ETL on 19.0.
-  - `sql_triggers_etl/`: the trigger and drift SQL as run.
-- `results/`: raw `jsonl`, including `runs_fastpath.jsonl`, `runs_article.jsonl`, and `runs_triggers_etl.jsonl`.
+  - `bench_triggers_etl.py`: statement-level vs per-row shadow triggers and in-use delete on 19.0 (the first concurrent ETL cell in this script reused dim key ranges after round 0).
+  - `bench_etl_rerun.py`: rerun of the 24-batch concurrent ETL with disjoint dim key ranges, the safer update function, and an in-use non-key update test. These are the ETL numbers in the tables above.
+  - `sql_triggers_etl/`: the trigger and drift SQL as run, including the safer update function.
+- `results/`: raw `jsonl`, including `runs_fastpath.jsonl`, `runs_article.jsonl`, `runs_triggers_etl.jsonl`, and `runs_etl_rerun.jsonl`.
 - `HARDWARE.md`: machine and build pins.
 - `reproduce-notes.md`: cluster init, reconstructed from the measurement clusters.
 
