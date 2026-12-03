@@ -1,0 +1,6 @@
+{"ts": "2026-12-03T10:19:16+0300", "version": "19.0", "rep": 0, "orphan_check_ms": 6903.75, "orphans": 0, "copy_not_enforced_ms": 2126.727, "add_fk_on_10m_ms": 7505.15, "fact_rows": 10000000}
+{"ts": "2026-12-03T10:19:37+0300", "version": "19.0", "rep": 2, "orphan_check_ms": 7129.367, "orphans": 0, "copy_not_enforced_ms": 2221.897, "add_fk_on_10m_ms": 6915.847, "fact_rows": 10000000}
+{"ts": "2026-12-03T10:20:07+0300", "version": "18.7", "rep": 2, "orphan_check_ms": 9226.245, "orphans": 0, "copy_not_enforced_ms": 2724.031, "add_fk_on_10m_ms": 7297.773, "fact_rows": 10000000}
+{"ts": "2026-12-03T10:20:30+0300", "version": "18.7", "rep": 0, "orphan_check_ms": 7554.719, "orphans": 0, "copy_not_enforced_ms": 2375.482, "add_fk_on_10m_ms": 7376.774, "fact_rows": 10000000}
+{"ts": "2026-12-03T10:20:53+0300", "version": "18.7", "rep": 1, "orphan_check_ms": 8136.597, "orphans": 0, "copy_not_enforced_ms": 2458.697, "add_fk_on_10m_ms": 7219.735, "fact_rows": 10000000}
+{"ts": "2026-12-03T10:21:16+0300", "version": "19.0", "rep": 1, "orphan_check_ms": 7025.464, "orphans": 0, "copy_not_enforced_ms": 2143.729, "add_fk_on_10m_ms": 6982.961, "fact_rows": 10000000}

@@ -1,0 +1,12 @@
+{"ts": "2026-12-03T10:06:48+0300", "version": "19.0", "variant": "fk", "load": "copy_then_add_fk", "rep": 1, "copy_ms": 2560.56, "add_fk_ms": 2920.112, "ms": 5480.6720000000005, "validated_fks": 4}
+{"ts": "2026-12-03T10:06:55+0300", "version": "18.7", "variant": "fk", "load": "copy_then_add_fk", "rep": 1, "copy_ms": 2531.35, "add_fk_ms": 3701.39, "ms": 6232.74, "validated_fks": 4}
+{"ts": "2026-12-03T10:07:02+0300", "version": "18.7", "variant": "fk", "load": "copy_then_add_fk", "rep": 0, "copy_ms": 2675.544, "add_fk_ms": 4261.255, "ms": 6936.799, "validated_fks": 4}
+{"ts": "2026-12-03T10:07:10+0300", "version": "19.0", "variant": "fk_partref", "load": "copy_then_add_fk", "rep": 0, "copy_ms": 2584.25, "add_fk_ms": 3592.315, "ms": 6176.5650000000005, "validated_fks": 12}
+{"ts": "2026-12-03T10:07:15+0300", "version": "19.0", "variant": "fk", "load": "copy_then_add_fk", "rep": 0, "copy_ms": 2470.025, "add_fk_ms": 3223.376, "ms": 5693.401, "validated_fks": 4}
+{"ts": "2026-12-03T10:07:21+0300", "version": "19.0", "variant": "fk", "load": "copy_then_add_fk", "rep": 2, "copy_ms": 2130.045, "add_fk_ms": 3286.591, "ms": 5416.636, "validated_fks": 4}
+{"ts": "2026-12-03T10:07:27+0300", "version": "19.0", "variant": "fk_partref", "load": "copy_then_add_fk", "rep": 2, "copy_ms": 2163.216, "add_fk_ms": 3434.224, "ms": 5597.4400000000005, "validated_fks": 12}
+{"ts": "2026-12-03T10:07:32+0300", "version": "19.0", "variant": "fk_partref", "load": "copy_then_add_fk", "rep": 1, "copy_ms": 2531.571, "add_fk_ms": 3202.027, "ms": 5733.598, "validated_fks": 12}
+{"ts": "2026-12-03T10:07:40+0300", "version": "18.7", "variant": "fk_partref", "load": "copy_then_add_fk", "rep": 1, "copy_ms": 2748.199, "add_fk_ms": 3538.86, "ms": 6287.059, "validated_fks": 12}
+{"ts": "2026-12-03T10:07:46+0300", "version": "18.7", "variant": "fk", "load": "copy_then_add_fk", "rep": 2, "copy_ms": 2610.343, "add_fk_ms": 3468.735, "ms": 6079.0779999999995, "validated_fks": 4}
+{"ts": "2026-12-03T10:07:52+0300", "version": "18.7", "variant": "fk_partref", "load": "copy_then_add_fk", "rep": 2, "copy_ms": 2467.299, "add_fk_ms": 3616.073, "ms": 6083.371999999999, "validated_fks": 12}
+{"ts": "2026-12-03T10:07:58+0300", "version": "18.7", "variant": "fk_partref", "load": "copy_then_add_fk", "rep": 0, "copy_ms": 2667.478, "add_fk_ms": 3462.729, "ms": 6130.207, "validated_fks": 12}
