@@ -68,7 +68,11 @@ Partitioned 8-hash 68.7 s, plain 11.7 s, shadow 11.2 s.
 | Sort cost (once) | 2.02 s | |
 | `COPY` no FK, `ADD FK NOT VALID`, `VALIDATE` | 3.99 s | 3.90-4.01 |
 | Shadow backfill, 2 million keys | 2.52 s | |
-| 100,000 dim inserts with sync trigger | 418 ms | vs 118 ms without |
+| 100,000 dim inserts, per-row trigger (earlier one-off) | 418 ms | vs 118 ms without |
+| 100,000 dim inserts, per-row trigger | 462 ms | 431.7-465.0, n=3 |
+| 100,000 dim inserts, statement-level trigger | 293 ms | 292.3-312.3, n=3 |
+| 200,000 unused dim deletes, per-row trigger | 701 ms | n=1 |
+| 200,000 unused dim deletes, statement-level trigger | 551 ms | 545.9-551.7, n=3 |
 
 ## Correctness and concurrent writes
 
@@ -76,20 +80,35 @@ A 1,000-row orphan batch was rejected during `COPY` by the partitioned FK, the s
 
 Two sessions inserting 100,000 distinct dim keys each, with triggers on, finished in 648 ms. Both succeeded. Dim and shadow both reached 2.2 million keys, with no drift. A 20,000-row fact `COPY` against the shadow, run at the same time as a 50,000-row dim insert, also succeeded, with zero orphans and no drift.
 
-A dim delete of a key still referenced by the fact failed, because the trigger could not remove it from the shadow. A mid-load delete of 200 dim keys deadlocked; the delete failed, the `COPY` finished, and no orphan landed. If the trigger is missing, that protection is gone.
+A dim delete of a key still referenced by the fact failed, because the trigger could not remove it from the shadow. That held for both per-row and statement-level triggers. A mid-load delete of 200 existing dim keys, with the per-row trigger, deadlocked; the delete failed, the `COPY` finished, and no orphan landed. If the trigger is missing, that protection is gone.
 
-A 200,000-row dim delete with the per-row shadow trigger still on was cancelled after nine minutes. Cleanup by disabling the triggers, deleting the keys, and rebuilding the shadow took a few seconds. Do not maintain the shadow with per-row triggers on large deletes.
+Statement-level triggers with transition tables installed on the partitioned parent on 19.0. `AFTER UPDATE OF customer_key` cannot be combined with transition tables; the update trigger is `AFTER UPDATE`. The update function as run deletes all old keys and inserts all new keys, so a non-key update rewrites the shadow. That path was not measured against in-use keys.
+
+A 200,000-row unused-key delete with the per-row trigger was cancelled after nine minutes in the first sweep. A controlled retest of the same shape (unused keys, no fact table, n=1) finished in 701 milliseconds. The stall was not reproduced. Statement-level did the same delete in 551 milliseconds (n=3). Drift was zero in both.
+
+### Concurrent ETL, 19.0
+
+3 rounds of 8 `COPY` batches of 100,000 fact rows (24 batches per parent), with another session inserting, updating, key-updating, and deleting unused dim keys. Statement-level shadow sync was on. `log_lock_waits=on`, `deadlock_timeout=1s`.
+
+| Fact parent | Median | p95 | Min | Max | Batches ok | Deadlocks | Orphans | Drift |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Shadow keys | 326 ms | 401 ms | 301 ms | 436 ms | 24/24 | 0 | 0 | 0 |
+| 8-partition parent | 1551 ms | 1659 ms | 1480 ms | 1685 ms | 24/24 | 0 | 0 | 0 |
+
+After 2.4 million fact rows, zero orphans versus the shadow and versus the dim. No lock waits logged. The dim worker reused the same key range at the start of each round, so after round 0 most dim inserts failed with a duplicate-key error. Updates, key updates, and deletes continued. Round 0 dim inserts were clean (4 cycles on the shadow path, 15 on the partitioned path). That insert-error pattern is a harness bug, not a database finding. The earlier 200-key mid-load deadlock was not rerun with statement-level triggers.
 
 ## What was not measured
 
-A 20 million row load was skipped. After the slow trigger-backed delete it was not cheap, and the 10k-to-5M sweep already showed the ratio growing with batch size. The full cross of every factor (version x batch x partition count x dim size x strategy) was not run. Priority went to 19.0 mechanism, partition count, dim size, four-FK, 18.7 key cells, and concurrent writes.
+A 20 million row load was skipped after the first-sweep delete was cancelled, and the 10k-to-5M sweep already showed the ratio growing with batch size. The full cross of every factor (version x batch x partition count x dim size x strategy) was not run. Priority went to 19.0 mechanism, partition count, dim size, four-FK, 18.7 key cells, trigger style, and concurrent writes. The mid-load delete of 200 existing dim keys was not rerun with statement-level triggers. A non-key update of in-use keys through the naive statement-level update function was not measured.
 
 ## What is in this repo
 
 - `as-run/` is a straight copy of the scripts that produced the numbers, including hard-coded box paths (`B=/workspace/linkedin/bench-2026-12-03`, data under `/tmp/b1203`, ports 54187 and 54190).
   - `bench_fastpath.py` and `bench_fastpath_correct.py`: 19.0 methods A-D, shadow costs, orphan and delete tests.
-  - `bench_article.py` and `bench_article_rest.py`: batch-size, partition-count, range, 200k-dim, four-FK, concurrent writes (fast cleanup), 18.7 key cells. The rest script exists because a 200k trigger-backed delete in the first script was cancelled after nine minutes.
-- `results/`: raw `jsonl`, including `runs_fastpath.jsonl` and `runs_article.jsonl`.
+  - `bench_article.py` and `bench_article_rest.py`: batch-size, partition-count, range, 200k-dim, four-FK, concurrent writes (fast cleanup), 18.7 key cells. The rest script exists because a 200k trigger-backed delete in the first script was cancelled after nine minutes; a later controlled retest did not reproduce that stall.
+  - `bench_triggers_etl.py`: statement-level vs per-row shadow triggers, in-use delete, and 24-batch concurrent ETL on 19.0.
+  - `sql_triggers_etl/`: the trigger and drift SQL as run.
+- `results/`: raw `jsonl`, including `runs_fastpath.jsonl`, `runs_article.jsonl`, and `runs_triggers_etl.jsonl`.
 - `HARDWARE.md`: machine and build pins.
 - `reproduce-notes.md`: cluster init, reconstructed from the measurement clusters.
 

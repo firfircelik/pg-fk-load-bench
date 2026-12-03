@@ -16,3 +16,7 @@ The 18.7 customer-only partitioned-parent rerun is `as-run/bench_single_rerun.py
 ## Follow-up sweep
 
 See `as-run/bench_article.py` and `as-run/bench_article_rest.py`. Extra parents (`dim_h1`, `dim_h64`, `dim_h256`, `dim_r8`, `dim_c200k` / `dim_c200k_p`) are created by those scripts. 20M was skipped.
+
+## Statement-level triggers and concurrent ETL
+
+`as-run/bench_triggers_etl.py` ran against the existing 19.0 cluster on port 54190, data under `/tmp/b1203`. It installed statement-level transition-table triggers on `dim_customer_p`, compared them with per-row triggers, and ran 24 batches of 100k-row `COPY` per parent (shadow vs `dim_customer_p`) with a second session changing unused dim keys. SQL as run is in `as-run/sql_triggers_etl/`. Raw timings are in `results/runs_triggers_etl.jsonl`.
