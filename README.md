@@ -1,6 +1,6 @@
 # pg-fk-load-bench
 
-Scripts and raw timings for PostgreSQL foreign-key checks on incremental fact loads, measured on 3 December 2026. This repository is published only after the owner approves.
+Scripts and raw timings for PostgreSQL foreign-key checks on incremental fact loads, measured on 3 December 2026.
 
 ## Finding
 
